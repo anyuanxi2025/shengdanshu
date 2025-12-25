@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>圣诞树</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+
+<html lang="zh">
+
+<head>
+
+<meta charset="UTF-8">
+
+<title>Christmas Tree</title>
+
+<style>
+
+    body { margin: 0; overflow: hidden; background: #000; }
+
+    #text {
+
+        position: absolute;
+
+        top: 12%;
+
+        width: 100%;
+
+        text-align: center;
+
+        color: gold;
+
+        font-size: 28px;
+
+        letter-spacing: 6px;
+
+        text-shadow: 0 0 15px rgba(255,215,0,0.9);
+
+        pointer-events: none;
+
+    }
+
+</style>
+
+</head>
+
+<body>
+
+<div id="text">Merry Christmas</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+
+let scene, camera, renderer, controls;
+
+let treeParticles, snowParticles;
+
+init();
+
+animate();
+
+function init() {
+
+    scene = new THREE.Scene();
+
+    camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+    camera.position.set(0, 15, 45);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    renderer.outputEncoding = THREE.sRGBEncoding;
+
+    document.body.appendChild(renderer.domElement);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+
+    controls.enableDamping = true;
+
+    controls.autoRotate = true;
+
+    controls.autoRotateSpeed = 0.5;
+
+    createTree();
+
+    createDecorations();
+
+    createStar();
+
+    createSnow();
+
+    window.addEventListener('resize', onResize);
+
+}
+
+/* 🌲 圣诞树（绿色粒子） */
+
+function createTree() {
+
+    const geo = new THREE.BufferGeometry();
+
+    const pos = [];
+
+    const col = [];
+
+    for (let i = 0; i < 16000; i++) {
+
+        const t = i / 16000;
+
+        const angle = i * 0.35;
+
+        const radius = 15 * (1 - t);
+
+        pos.push(
+
+            Math.cos(angle) * radius * (Math.random() * 0.2 + 0.9),
+
+            t * 30 - 10,
+
+            Math.sin(angle) * radius * (Math.random() * 0.2 + 0.9)
+
+        );
+
+        col.push(0.1, 0.8, 0.3); // 绿色
+
+    }
+
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+
+    const mat = new THREE.PointsMaterial({
+
+        size: 0.14,
+
+        vertexColors: true,
+
+        blending: THREE.AdditiveBlending
+
+    });
+
+    treeParticles = new THREE.Points(geo, mat);
+
+    scene.add(treeParticles);
+
+}
+
+/* 🎀 装饰球 */
+
+function createDecorations() {
+
+    const colors = [0xff3333, 0xffff66, 0x66ccff, 0xff66cc];
+
+    for (let i = 0; i < 120; i++) {
+
+        const geo = new THREE.SphereGeometry(0.35, 16, 16);
+
+        const mat = new THREE.MeshBasicMaterial({
+
+            color: colors[Math.floor(Math.random() * colors.length)]
+
+        });
+
+        const ball = new THREE.Mesh(geo, mat);
+
+        const y = Math.random() * 26 - 8;
+
+        const r = (15 * (1 - (y + 10) / 30)) * 0.9;
+
+        const a = Math.random() * Math.PI * 2;
+
+        ball.position.set(
+
+            Math.cos(a) * r,
+
+            y,
+
+            Math.sin(a) * r
+
+        );
+
+        scene.add(ball);
+
+    }
+
+}
+
+/* ⭐ 金色星星 */
+
+function createStar() {
+
+    const starGeo = new THREE.OctahedronGeometry(1.2);
+
+    const starMat = new THREE.MeshBasicMaterial({
+
+        color: 0xffd700
+
+    });
+
+    const star = new THREE.Mesh(starGeo, starMat);
+
+    star.position.y = 21;
+
+    scene.add(star);
+
+}
+
+/* ❄️ 雪花 */
+
+function createSnow() {
+
+    const geo = new THREE.BufferGeometry();
+
+    const pos = [];
+
+    for (let i = 0; i < 4000; i++) {
+
+        pos.push(
+
+            (Math.random() - 0.5) * 100,
+
+            Math.random() * 60,
+
+            (Math.random() - 0.5) * 100
+
+        );
+
+    }
+
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+
+    const mat = new THREE.PointsMaterial({
+
+        color: 0xffffff,
+
+        size: 0.25,
+
+        transparent: true
+
+    });
+
+    snowParticles = new THREE.Points(geo, mat);
+
+    scene.add(snowParticles);
+
+}
+
+/* 🎬 动画 */
+
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    treeParticles.rotation.y += 0.0015;
+
+    // 雪花下落
+
+    const pos = snowParticles.geometry.attributes.position.array;
+
+    for (let i = 1; i < pos.length; i += 3) {
+
+        pos[i] -= 0.1;
+
+        if (pos[i] < -10) pos[i] = 50;
+
+    }
+
+    snowParticles.geometry.attributes.position.needsUpdate = true;
+
+    controls.update();
+
+    renderer.render(scene, camera);
+
+}
+
+function onResize() {
+
+    camera.aspect = window.innerWidth / window.innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+}
+
+</script>
+
+</body>
+
+</html>
+    
+  </body>
+  
+</html>
